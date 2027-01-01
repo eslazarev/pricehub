@@ -304,6 +304,19 @@ Open time
 2024-11-07 18:20:00  195.58  196.00  194.84  195.81  16388.688
 ```
 
+**Check constituent bars before using custom intervals.** A missing 5-minute candle can produce a plausible-looking 10-minute OHLCV bar with only one input row. Partial first/last bins can also occur if the requested range is not aligned. For this example, inspect the source-row count before using the aggregate:
+
+```python
+if not df.index.is_unique or not (df.index == df.index.floor("5min")).all():
+    raise ValueError("Expected unique, aligned 5-minute timestamps")
+
+source_counts = df.resample("10min").size()
+incomplete = source_counts[source_counts != 2]
+print("Incomplete 10-minute buckets:", incomplete)
+```
+
+Investigate incomplete buckets and missing OHLCV fields before consuming the result. This checks bins spanning the observed data; use independently specified requested start/end bounds to detect entirely missing leading or trailing bins. A count of two does not establish that the source values are valid or that both candles are final.
+
 ## Maintenance
 
 PriceHub is actively maintained. Issues and pull requests are typically reviewed within one week.
